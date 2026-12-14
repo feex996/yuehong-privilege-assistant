@@ -3,9 +3,6 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
-env:
-  ANDROID_HOME: /usr/local/lib/android/sdk
-  ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -15,15 +12,13 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: SDK packages
-        run: |
-          SDKM=$(ls -d /usr/local/lib/android/sdk/cmdline-tools/*/bin | head -1)/sdkmanager
-          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
-          "$SDKM" --install "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.22.1" 2>&1 | tail -3 || true
-          ls /usr/local/lib/android/sdk/ndk 2>/dev/null
+      - uses: android-actions/setup-android@v2
       - uses: gradle/actions/setup-gradle@v4
       - name: Build APK
-        run: ./gradlew :manager:assembleDebug --no-daemon --stacktrace
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          chmod +x gradlew
+          ./gradlew :manager:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: yuehong-apk
