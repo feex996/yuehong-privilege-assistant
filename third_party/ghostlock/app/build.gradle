@@ -229,11 +229,18 @@ tasks.register('buildGhostlockNative') {
             def command = [compiler.absolutePath, '--target=aarch64-linux-android35'] +
                     compileFlags + ['-c', source, '-o', objectFile.absolutePath]
             logger.lifecycle("Compile GhostLock Native: ${source}")
-            def builder = new ProcessBuilder(command).directory(nativeRoot).inheritIO()
+            if (!new File(compiler.absolutePath).isFile()) {
+                throw new GradleException("Compiler not found: ${compiler.absolutePath}")
+            }
+            logger.lifecycle("Command: " + command.join(' '))
+            def builder = new ProcessBuilder(command).directory(nativeRoot)
+            builder.redirectErrorStream(true)
             builder.environment().put('ANDROID_NDK_HOME', ndk.absolutePath)
             builder.environment().put('NDK_ROOT', ndk.absolutePath)
             def process = builder.start()
+            def output = process.inputStream.getText('UTF-8')
             def exitCode = process.waitFor()
+            if (output?.trim()) logger.lifecycle(output)
             if (exitCode != 0) {
                 throw new GradleException("GhostLock Native compile failed for ${source} (exit ${exitCode})")
             }
