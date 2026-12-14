@@ -12,11 +12,19 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - uses: android-actions/setup-android@v2
       - uses: gradle/actions/setup-gradle@v4
+      - name: Diagnose SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+          ls /usr/local/lib/android/sdk 2>/dev/null || true
+          SDKM=$(ls -d /usr/local/lib/android/sdk/cmdline-tools/*/bin 2>/dev/null | head -1)/sdkmanager
+          echo "SDKM=$SDKM"
+          yes | "$SDKM" --licenses >/dev/null 2>&1 || true
+          "$SDKM" --list 2>/dev/null | grep -E 'platforms;android-3[567]|ndk;29|build-tools;37' | head -12 || true
       - name: Build APK
         run: |
-          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          SDKM=$(ls -d /usr/local/lib/android/sdk/cmdline-tools/*/bin 2>/dev/null | head -1)/sdkmanager
+          "$SDKM" --install "platforms;android-37" "build-tools;37.0.0" "ndk;29.0.13113456" "cmake;3.22.1" 2>&1 | tail -2 || true
           chmod +x gradlew
           ./gradlew :manager:assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
